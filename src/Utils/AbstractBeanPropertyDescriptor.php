@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TheCodingMachine\TDBM\Utils;
 
 use Doctrine\DBAL\Schema\Table;
-use TheCodingMachine\TDBM\Utils\Annotation\ReadOnlyColumn;
+use TheCodingMachine\TDBM\Utils\Attribute\ReadOnlyColumn;
 use Laminas\Code\Generator\DocBlock\Tag\ParamTag;
 use Laminas\Code\Generator\MethodGenerator;
 
@@ -63,11 +63,11 @@ abstract class AbstractBeanPropertyDescriptor implements MethodDescriptorInterfa
     abstract public function getPhpType(): string;
 
     /**
-     * Returns the param annotation for this property (useful for constructor).
+     * Returns the param attribute for this property (useful for constructor).
      *
      * @return ParamTag
      */
-    public function getParamAnnotation(): ParamTag
+    public function getParamAttribute(): ParamTag
     {
         return new ParamTag($this->getSafeVariableName(), [ $this->getPhpType() ]);
     }
@@ -184,8 +184,8 @@ abstract class AbstractBeanPropertyDescriptor implements MethodDescriptorInterfa
     abstract public function isTypeHintable(): bool;
 
     /**
-     * Returns true if the property is tagged with the "ReadOnly" annotation.
-     * ReadOnly annotations should be used on generated/computed database columns.
+     * Returns true if the property is tagged with the "ReadOnly" attribute.
+     * ReadOnly attributes should be used on generated/computed database columns.
      *
      * @return bool
      */

@@ -9,7 +9,7 @@ use Doctrine\Common\Cache\VoidCache;
 use Doctrine\DBAL\Connection;
 use Mouf\Database\SchemaAnalyzer\SchemaAnalyzer;
 use TheCodingMachine\TDBM\Schema\LockFileSchemaManager;
-use TheCodingMachine\TDBM\Utils\Annotation\AnnotationParser;
+use TheCodingMachine\TDBM\Utils\Attribute\AttributeParser;
 use TheCodingMachine\TDBM\Utils\CodeGeneratorEventDispatcher;
 use TheCodingMachine\TDBM\Utils\CodeGeneratorListenerInterface;
 use TheCodingMachine\TDBM\Utils\DefaultNamingStrategy;
@@ -69,9 +69,9 @@ class Configuration implements ConfigurationInterface
      */
     private $pathFinder;
     /**
-     * @var AnnotationParser
+     * @var AttributeParser
      */
-    private $annotationParser;
+    private $attributeParser;
     private $lockFilePath;
 
     /**
@@ -84,7 +84,7 @@ class Configuration implements ConfigurationInterface
      * @param SchemaAnalyzer|null $schemaAnalyzer The schema analyzer that will be used to find shortest paths... Will be automatically created if not passed
      * @param LoggerInterface|null $logger The logger
      * @param GeneratorListenerInterface[] $generatorListeners A list of listeners that will be triggered when beans/daos are generated
-     * @param AnnotationParser|null $annotationParser
+     * @param AttributeParser|null $attributeParser
      * @param CodeGeneratorListenerInterface[] $codeGeneratorListeners A list of listeners that can alter code generation of each bean/dao
      * @param string|null $lockFilePath
      * @throws \Mouf\Database\SchemaAnalyzer\SchemaAnalyzerException
@@ -98,7 +98,7 @@ class Configuration implements ConfigurationInterface
         SchemaAnalyzer $schemaAnalyzer = null,
         LoggerInterface $logger = null,
         array $generatorListeners = [],
-        AnnotationParser $annotationParser = null,
+        AttributeParser $attributeParser = null,
         array $codeGeneratorListeners = [],
         string $resultIteratorNamespace = null,
         string $lockFilePath = null
@@ -129,9 +129,9 @@ class Configuration implements ConfigurationInterface
         $this->logger = $logger;
         $this->generatorEventDispatcher = new GeneratorEventDispatcher($generatorListeners);
         $this->pathFinder = new PathFinder();
-        $this->annotationParser = $annotationParser ?: AnnotationParser::buildWithDefaultAnnotations([]);
+        $this->attributeParser = $attributeParser ?: AttributeParser::buildWithDefaultAttributes([]);
         $this->codeGeneratorListener = new CodeGeneratorEventDispatcher($codeGeneratorListeners);
-        $this->namingStrategy = $namingStrategy ?: new DefaultNamingStrategy($this->annotationParser, $lockFileSchemaManager);
+        $this->namingStrategy = $namingStrategy ?: new DefaultNamingStrategy($this->attributeParser, $lockFileSchemaManager);
     }
 
     /**
@@ -244,11 +244,11 @@ class Configuration implements ConfigurationInterface
     }
 
     /**
-     * @return AnnotationParser
+     * @return AttributeParser
      */
-    public function getAnnotationParser(): AnnotationParser
+    public function getAttributeParser(): AttributeParser
     {
-        return $this->annotationParser;
+        return $this->attributeParser;
     }
 
     /**

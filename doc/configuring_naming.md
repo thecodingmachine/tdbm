@@ -65,18 +65,18 @@ $strategy->setExceptions([
 ]);
 ```
 
-Using the @Bean annotation
+Using the #[Bean] attribute
 --------------------------
 <small>(Available in TDBM 5.1+)</small>
 
-You can also use the @Bean annotation to directly alter the name of the beans/daos.
+You can also use the #[Bean] attribute to directly alter the name of the beans/daos.
 
 ```sql
 CREATE TABLE `members` (
   `id` varchar(36) NOT NULL,
   `login` varchar(50),
   PRIMARY KEY (`id`)
-) COMMENT("@Bean(name=\"User\")");
+) COMMENT("#[Bean(name: \"User\")]");
 ```
 
 

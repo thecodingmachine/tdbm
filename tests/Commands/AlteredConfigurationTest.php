@@ -39,7 +39,7 @@ class AlteredConfigurationTest extends TestCase
         $this->assertSame($configuration->getGeneratorEventDispatcher(), $alteredConfiguration->getGeneratorEventDispatcher());
         $this->assertSame($schemaAnalyzer, $alteredConfiguration->getSchemaAnalyzer());
         $this->assertSame($configuration->getPathFinder(), $alteredConfiguration->getPathFinder());
-        $this->assertSame($configuration->getAnnotationParser(), $alteredConfiguration->getAnnotationParser());
+        $this->assertSame($configuration->getAttributeParser(), $alteredConfiguration->getAttributeParser());
         $this->assertSame($configuration->getLockFilePath(), $alteredConfiguration->getLockFilePath());
         $this->assertSame($configuration->getCodeGeneratorListener(), $alteredConfiguration->getCodeGeneratorListener());
 

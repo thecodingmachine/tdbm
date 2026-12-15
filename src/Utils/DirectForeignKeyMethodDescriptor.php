@@ -9,8 +9,8 @@ use Doctrine\DBAL\Schema\Table;
 use TheCodingMachine\TDBM\AlterableResultIterator;
 use TheCodingMachine\TDBM\Schema\ForeignKey;
 use TheCodingMachine\TDBM\TDBMException;
-use TheCodingMachine\TDBM\Utils\Annotation\AnnotationParser;
-use TheCodingMachine\TDBM\Utils\Annotation;
+use TheCodingMachine\TDBM\Utils\Attribute\AttributeParser;
+use TheCodingMachine\TDBM\Utils\Attribute;
 use Laminas\Code\Generator\AbstractMemberGenerator;
 use Laminas\Code\Generator\DocBlock\Tag\ReturnTag;
 use Laminas\Code\Generator\DocBlockGenerator;
@@ -43,21 +43,21 @@ class DirectForeignKeyMethodDescriptor implements RelationshipMethodDescriptorIn
      * @param ForeignKeyConstraint $fk The foreign key pointing to our bean
      * @param Table $mainTable The main table that is pointed to
      * @param NamingStrategyInterface $namingStrategy
-     * @param AnnotationParser $annotationParser
+     * @param AttributeParser $attributeParser
      * @param string $beanNamespace
      */
     public function __construct(
         ForeignKeyConstraint $fk,
         Table $mainTable,
         NamingStrategyInterface $namingStrategy,
-        AnnotationParser $annotationParser,
+        AttributeParser $attributeParser,
         string $beanNamespace,
         string $resultIteratorNamespace
     ) {
         $this->foreignKey = $fk;
         $this->mainTable = $mainTable;
         $this->namingStrategy = $namingStrategy;
-        $this->annotationParser = $annotationParser;
+        $this->attributeParser = $attributeParser;
         $this->beanNamespace = $beanNamespace;
         $this->resultIteratorNamespace = $resultIteratorNamespace;
     }
@@ -236,22 +236,22 @@ class DirectForeignKeyMethodDescriptor implements RelationshipMethodDescriptorIn
      */
     public function getJsonSerializeCode(): string
     {
-        /** @var Annotation\JsonCollection|null $jsonCollection */
-        $jsonCollection = $this->findAnnotation(Annotation\JsonCollection::class);
+        /** @var Attribute\JsonCollection|null $jsonCollection */
+        $jsonCollection = $this->findAttribute(Attribute\JsonCollection::class);
         if ($jsonCollection === null) {
             return '';
         }
 
-        /** @var Annotation\JsonFormat|null $jsonFormat */
-        $jsonFormat = $this->findAnnotation(Annotation\JsonFormat::class);
+        /** @var Attribute\JsonFormat|null $jsonFormat */
+        $jsonFormat = $this->findAttribute(Attribute\JsonFormat::class);
         if ($jsonFormat !== null) {
             $method = $jsonFormat->method ?? 'get' . ucfirst($jsonFormat->property);
             $format = "$method()";
         } else {
-            $stopRecursion = $this->findAnnotation(Annotation\JsonRecursive::class) ? '' : 'true';
+            $stopRecursion = $this->findAttribute(Attribute\JsonRecursive::class) ? '' : 'true';
             $format = "jsonSerialize($stopRecursion)";
         }
-        $isIncluded = $this->findAnnotation(Annotation\JsonInclude::class) !== null;
+        $isIncluded = $this->findAttribute(Attribute\JsonInclude::class) !== null;
         $index = $jsonCollection->key ?: lcfirst($this->getPropertyName());
         $class = $this->getBeanClassName();
         $variableName = '$' . TDBMDaoGenerator::toVariableName($class);
@@ -295,19 +295,19 @@ class DirectForeignKeyMethodDescriptor implements RelationshipMethodDescriptorIn
 
     private function isProtected(): bool
     {
-        return $this->findAnnotation(Annotation\ProtectedOneToMany::class) !== null;
+        return $this->findAttribute(Attribute\ProtectedOneToMany::class) !== null;
     }
 
     /**
      * @param string $type
      * @return null|object
      */
-    private function findAnnotation(string $type)
+    private function findAttribute(string $type)
     {
-        foreach ($this->getAnnotations() as $annotations) {
-            $annotation = $annotations->findAnnotation($type);
-            if ($annotation !== null) {
-                return $annotation;
+        foreach ($this->getAttributes() as $attributes) {
+            $attribute = $attributes->findAttribute($type);
+            if ($attribute !== null) {
+                return $attribute;
             }
         }
         return null;

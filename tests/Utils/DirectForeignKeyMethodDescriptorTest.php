@@ -7,7 +7,7 @@ namespace TheCodingMachine\TDBM\Utils;
 use Doctrine\DBAL\Schema\ForeignKeyConstraint;
 use Doctrine\DBAL\Schema\Table;
 use PHPUnit\Framework\TestCase;
-use TheCodingMachine\TDBM\Utils\Annotation\AnnotationParser;
+use TheCodingMachine\TDBM\Utils\Attribute\AttributeParser;
 
 class DirectForeignKeyMethodDescriptorTest extends TestCase
 {
@@ -16,7 +16,7 @@ class DirectForeignKeyMethodDescriptorTest extends TestCase
         $fk = $this->createMock(ForeignKeyConstraint::class);
         $table = $this->createMock(Table::class);
         $ns = $this->createMock(DefaultNamingStrategy::class);
-        $ap = $this->createMock(AnnotationParser::class);
+        $ap = $this->createMock(AttributeParser::class);
         $descriptor = new DirectForeignKeyMethodDescriptor($fk, $table, $ns, $ap, '', '');
 
         $this->assertSame($fk, $descriptor->getForeignKey());

@@ -6,7 +6,7 @@ namespace TheCodingMachine\TDBM\Utils;
 
 use Doctrine\DBAL\Schema\Column;
 use Doctrine\DBAL\Schema\Table;
-use TheCodingMachine\TDBM\Utils\Annotation\AnnotationParser;
+use TheCodingMachine\TDBM\Utils\Attribute\AttributeParser;
 
 /**
  * This class represents a reference to a AbstractBeanPropertyDescriptor used in an inheritance schema
@@ -20,10 +20,10 @@ class InheritanceReferencePropertyDescriptor extends ScalarBeanPropertyDescripto
         Table $table,
         Column $column,
         NamingStrategyInterface $namingStrategy,
-        AnnotationParser $annotationParser,
+        AttributeParser $attributeParser,
         AbstractBeanPropertyDescriptor $referencedPropertyDescriptor
     ) {
-        parent::__construct($table, $column, $namingStrategy, $annotationParser);
+        parent::__construct($table, $column, $namingStrategy, $attributeParser);
         $this->referencedPropertyDescriptor = $referencedPropertyDescriptor;
     }
 

@@ -8,8 +8,8 @@ use Doctrine\DBAL\Schema\Column;
 use Doctrine\DBAL\Schema\ForeignKeyConstraint;
 use Doctrine\DBAL\Schema\Table;
 use Laminas\Code\Generator\DocBlockGenerator;
-use TheCodingMachine\TDBM\Utils\Annotation\AnnotationParser;
-use TheCodingMachine\TDBM\Utils\Annotation\Annotations;
+use TheCodingMachine\TDBM\Utils\Attribute\AttributeParser;
+use TheCodingMachine\TDBM\Utils\Attribute\Attributes;
 use Laminas\Code\Generator\DocBlock\Tag\ParamTag;
 use Laminas\Code\Generator\DocBlock\Tag\ReturnTag;
 use Laminas\Code\Generator\MethodGenerator;
@@ -36,13 +36,13 @@ class PivotTableMethodsDescriptor implements RelationshipMethodDescriptorInterfa
     private $namingStrategy;
     /** @var string */
     private $beanNamespace;
-    /** @var AnnotationParser */
-    private $annotationParser;
+    /** @var AttributeParser */
+    private $attributeParser;
 
     /** @var array */
-    private $localAnnotations;
+    private $localAttributes;
     /** @var array */
-    private $remoteAnnotations;
+    private $remoteAttributes;
     /** @var string */
     private $pathKey;
     /**
@@ -61,7 +61,7 @@ class PivotTableMethodsDescriptor implements RelationshipMethodDescriptorInterfa
         ForeignKeyConstraint $localFk,
         ForeignKeyConstraint $remoteFk,
         NamingStrategyInterface $namingStrategy,
-        AnnotationParser $annotationParser,
+        AttributeParser $attributeParser,
         string $beanNamespace,
         string $resultIteratorNamespace
     ) {
@@ -69,7 +69,7 @@ class PivotTableMethodsDescriptor implements RelationshipMethodDescriptorInterfa
         $this->localFk = $localFk;
         $this->remoteFk = $remoteFk;
         $this->namingStrategy = $namingStrategy;
-        $this->annotationParser = $annotationParser;
+        $this->attributeParser = $attributeParser;
         $this->beanNamespace = $beanNamespace;
         $this->resultIteratorNamespace = $resultIteratorNamespace;
 
@@ -276,24 +276,24 @@ Exiting relationships will be removed and replaced by the provided relationships
      */
     public function getJsonSerializeCode(): string
     {
-        if ($this->findRemoteAnnotation(Annotation\JsonIgnore::class)
-            || $this->findLocalAnnotation(Annotation\JsonInclude::class)
-            || $this->findLocalAnnotation(Annotation\JsonRecursive::class)) {
+        if ($this->findRemoteAttribute(Attribute\JsonIgnore::class)
+            || $this->findLocalAttribute(Attribute\JsonInclude::class)
+            || $this->findLocalAttribute(Attribute\JsonRecursive::class)) {
             return '';
         }
 
-        /** @var Annotation\JsonFormat|null $jsonFormat */
-        $jsonFormat = $this->findRemoteAnnotation(Annotation\JsonFormat::class);
+        /** @var Attribute\JsonFormat|null $jsonFormat */
+        $jsonFormat = $this->findRemoteAttribute(Attribute\JsonFormat::class);
         if ($jsonFormat !== null) {
             $method = $jsonFormat->method ?? 'get' . ucfirst($jsonFormat->property);
             $format = "$method()";
         } else {
-            $stopRecursion = $this->findRemoteAnnotation(Annotation\JsonRecursive::class) ? '' : 'true';
+            $stopRecursion = $this->findRemoteAttribute(Attribute\JsonRecursive::class) ? '' : 'true';
             $format = "jsonSerialize($stopRecursion)";
         }
-        $isIncluded = $this->findRemoteAnnotation(Annotation\JsonInclude::class) !== null;
-        /** @var Annotation\JsonKey|null $jsonKey */
-        $jsonKey = $this->findRemoteAnnotation(Annotation\JsonKey::class);
+        $isIncluded = $this->findRemoteAttribute(Attribute\JsonInclude::class) !== null;
+        /** @var Attribute\JsonKey|null $jsonKey */
+        $jsonKey = $this->findRemoteAttribute(Attribute\JsonKey::class);
         $index = $jsonKey ? $jsonKey->key : lcfirst($this->getPluralName());
         $class = $this->getBeanClassName();
         $getter = $this->getName();
@@ -341,12 +341,12 @@ Exiting relationships will be removed and replaced by the provided relationships
      * @param string $type
      * @return null|object
      */
-    private function findLocalAnnotation(string $type)
+    private function findLocalAttribute(string $type)
     {
-        foreach ($this->getLocalAnnotations() as $annotations) {
-            $annotation = $annotations->findAnnotation($type);
-            if ($annotation !== null) {
-                return $annotation;
+        foreach ($this->getLocalAttributes() as $attributes) {
+            $attribute = $attributes->findAttribute($type);
+            if ($attribute !== null) {
+                return $attribute;
             }
         }
         return null;
@@ -356,50 +356,50 @@ Exiting relationships will be removed and replaced by the provided relationships
      * @param string $type
      * @return null|object
      */
-    private function findRemoteAnnotation(string $type)
+    private function findRemoteAttribute(string $type)
     {
-        foreach ($this->getRemoteAnnotations() as $annotations) {
-            $annotation = $annotations->findAnnotation($type);
-            if ($annotation !== null) {
-                return $annotation;
+        foreach ($this->getRemoteAttributes() as $attributes) {
+            $attribute = $attributes->findAttribute($type);
+            if ($attribute !== null) {
+                return $attribute;
             }
         }
         return null;
     }
 
     /**
-     * @return Annotations[]
+     * @return Attributes[]
      */
-    private function getLocalAnnotations(): array
+    private function getLocalAttributes(): array
     {
-        if ($this->localAnnotations === null) {
-            $this->localAnnotations = $this->getFkAnnotations($this->localFk);
+        if ($this->localAttributes === null) {
+            $this->localAttributes = $this->getFkAttributes($this->localFk);
         }
-        return $this->localAnnotations;
+        return $this->localAttributes;
     }
 
     /**
-     * @return Annotations[]
+     * @return Attributes[]
      */
-    private function getRemoteAnnotations(): array
+    private function getRemoteAttributes(): array
     {
-        if ($this->remoteAnnotations === null) {
-            $this->remoteAnnotations = $this->getFkAnnotations($this->remoteFk);
+        if ($this->remoteAttributes === null) {
+            $this->remoteAttributes = $this->getFkAttributes($this->remoteFk);
         }
-        return $this->remoteAnnotations;
+        return $this->remoteAttributes;
     }
 
     /**
      * @param ForeignKeyConstraint $fk
-     * @return Annotations[]
+     * @return Attributes[]
      */
-    private function getFkAnnotations(ForeignKeyConstraint $fk): array
+    private function getFkAttributes(ForeignKeyConstraint $fk): array
     {
-        $annotations = [];
+        $attributes = [];
         foreach ($this->getFkColumns($fk) as $column) {
-            $annotations[] = $this->annotationParser->getColumnAnnotations($column, $fk->getLocalTable());
+            $attributes[] = $this->attributeParser->getColumnAttributes($column, $fk->getLocalTable());
         }
-        return $annotations;
+        return $attributes;
     }
 
     /**

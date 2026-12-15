@@ -75,7 +75,7 @@ menu:
         adv:
             text: Advanced
         annotations:
-            text: Annotations
+            text: Attributes
             relativeUrl: doc/annotations.html
         advanced:
             text: Advanced filtering

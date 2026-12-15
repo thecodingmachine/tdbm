@@ -7,7 +7,7 @@ namespace TheCodingMachine\TDBM\Utils;
 use Doctrine\DBAL\Schema\ForeignKeyConstraint;
 use Doctrine\DBAL\Schema\Table;
 use PHPUnit\Framework\TestCase;
-use TheCodingMachine\TDBM\Utils\Annotation\AnnotationParser;
+use TheCodingMachine\TDBM\Utils\Attribute\AttributeParser;
 
 class PivotTableMethodsDescriptorTest extends TestCase
 {
@@ -19,7 +19,7 @@ class PivotTableMethodsDescriptorTest extends TestCase
         $remoteFk = new ForeignKeyConstraint(['foo2'], new Table('table2'), ['lol2']);
         $remoteFk->setLocalTable(new Table('table3'));
         $ns = $this->createMock(DefaultNamingStrategy::class);
-        $descriptor = new PivotTableMethodsDescriptor($table, $localFk, $remoteFk, $ns, AnnotationParser::buildWithDefaultAnnotations([]), 'Bean\Namespace', 'ResultIterator\Namespace');
+        $descriptor = new PivotTableMethodsDescriptor($table, $localFk, $remoteFk, $ns, AttributeParser::buildWithDefaultAttributes([]), 'Bean\Namespace', 'ResultIterator\Namespace');
 
         $this->assertSame($table, $descriptor->getPivotTable());
         $this->assertSame($localFk, $descriptor->getLocalFk());

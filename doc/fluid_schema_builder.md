@@ -12,7 +12,7 @@ migration library like Doctrine Migrations).
 
 However, if you need some help, we provide "TDBM Fluid Schema Builder". It is an additional PHP library
 that you can use to create / edit your database model. It can be used to build any 
-database model, but has special options to add [database annotations](annotations.md) that can be understood by 
+database model, but has special options to add [database attributes](attributes.md) that can be understood by 
 TDBM.
 
 ## Installation
