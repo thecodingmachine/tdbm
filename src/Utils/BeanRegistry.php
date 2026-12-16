@@ -61,7 +61,7 @@ class BeanRegistry
                 $this->schema,
                 $this->tdbmSchemaAnalyzer,
                 $this->namingStrategy,
-                $this->configuration->getAnnotationParser(),
+                $this->configuration->getAttributeParser(),
                 $this->configuration->getCodeGeneratorListener(),
                 $this->configuration,
                 $this

@@ -6,18 +6,17 @@ namespace TheCodingMachine\TDBM\Utils;
 
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Platforms\MySQLPlatform;
-use Doctrine\DBAL\Schema\AbstractSchemaManager;
 use Doctrine\DBAL\Schema\MySqlSchemaManager;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\DBAL\Schema\Table;
 use TheCodingMachine\TDBM\TDBMAbstractServiceTest;
-use TheCodingMachine\TDBM\Utils\Annotation\AnnotationParser;
+use TheCodingMachine\TDBM\Utils\Attribute\AttributeParser;
 
 class DefaultNamingStrategyTest extends TDBMAbstractServiceTest
 {
     private function getDefaultNamingStrategy()
     {
-        return new DefaultNamingStrategy(AnnotationParser::buildWithDefaultAnnotations([]), $this->getConnection()->createSchemaManager());
+        return new DefaultNamingStrategy(AttributeParser::buildWithDefaultAttributes([]), $this->getConnection()->createSchemaManager());
     }
 
     /**
@@ -44,7 +43,7 @@ class DefaultNamingStrategyTest extends TDBMAbstractServiceTest
             }
         };
 
-        return new DefaultNamingStrategy(AnnotationParser::buildWithDefaultAnnotations([]), $stubSchemaManager);
+        return new DefaultNamingStrategy(AttributeParser::buildWithDefaultAttributes([]), $stubSchemaManager);
     }
 
     public function testGetBeanName(): void
@@ -129,7 +128,7 @@ class DefaultNamingStrategyTest extends TDBMAbstractServiceTest
         $this->assertSame('ChevalDao', $strategy->getDaoClassName('chevaux'));
     }
 
-    public function testBeanAnnotation(): void
+    public function testBeanAttribute(): void
     {
         $table = new Table('chevaux', [], [], [], [], ['comment' => '@Bean(name="Cheval")']);
         $strategy = $this->getDefaultNamingStrategyWithStubTables([$table]);

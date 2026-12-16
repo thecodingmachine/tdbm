@@ -8,7 +8,7 @@ use Doctrine\Common\Cache\Cache;
 use Doctrine\DBAL\Connection;
 use Mouf\Database\SchemaAnalyzer\SchemaAnalyzer;
 use TheCodingMachine\TDBM\ConfigurationInterface;
-use TheCodingMachine\TDBM\Utils\Annotation\AnnotationParser;
+use TheCodingMachine\TDBM\Utils\Attribute\AttributeParser;
 use TheCodingMachine\TDBM\Utils\CodeGeneratorListenerInterface;
 use TheCodingMachine\TDBM\Utils\GeneratorListenerInterface;
 use TheCodingMachine\TDBM\Utils\NamingStrategyInterface;
@@ -140,11 +140,11 @@ class AlteredConfiguration implements ConfigurationInterface
     }
 
     /**
-     * @return AnnotationParser
+     * @return AttributeParser
      */
-    public function getAnnotationParser(): AnnotationParser
+    public function getAttributeParser(): AttributeParser
     {
-        return $this->configuration->getAnnotationParser();
+        return $this->configuration->getAttributeParser();
     }
 
     public function getLockFilePath(): string

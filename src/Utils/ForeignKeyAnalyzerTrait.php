@@ -5,23 +5,23 @@ declare(strict_types=1);
 namespace TheCodingMachine\TDBM\Utils;
 
 use Doctrine\DBAL\Schema\Column;
-use TheCodingMachine\TDBM\Utils\Annotation\AnnotationParser;
-use TheCodingMachine\TDBM\Utils\Annotation\Annotations;
+use TheCodingMachine\TDBM\Utils\Attribute\AttributeParser;
+use TheCodingMachine\TDBM\Utils\Attribute\Attributes;
 
 trait ForeignKeyAnalyzerTrait
 {
     /**
-     * @var Annotations[]
+     * @var Attributes[]
      */
-    private $annotations;
+    private $attributes;
     /**
      * @var Column[]
      */
     private $localColumns;
     /**
-     * @var AnnotationParser
+     * @var AttributeParser
      */
-    private $annotationParser;
+    private $attributeParser;
 
     /**
      * @return Column[]
@@ -37,18 +37,18 @@ trait ForeignKeyAnalyzerTrait
     }
 
     /**
-     * @return Annotations[]
+     * @return Attributes[]
      */
-    private function getAnnotations(): array
+    private function getAttributes(): array
     {
-        if ($this->annotations === null) {
-            $this->annotations = [];
+        if ($this->attributes === null) {
+            $this->attributes = [];
 
             // Are all columns nullable?
             foreach ($this->getLocalColumns() as $column) {
-                $this->annotations[] = $this->annotationParser->getColumnAnnotations($column, $this->foreignKey->getLocalTable());
+                $this->attributes[] = $this->attributeParser->getColumnAttributes($column, $this->foreignKey->getLocalTable());
             }
         }
-        return $this->annotations;
+        return $this->attributes;
     }
 }

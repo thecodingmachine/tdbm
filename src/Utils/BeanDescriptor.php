@@ -22,12 +22,12 @@ use TheCodingMachine\TDBM\Schema\ForeignKeys;
 use TheCodingMachine\TDBM\TDBMException;
 use TheCodingMachine\TDBM\TDBMSchemaAnalyzer;
 use TheCodingMachine\TDBM\TDBMService;
-use TheCodingMachine\TDBM\Utils\Annotation\AbstractTraitAnnotation;
-use TheCodingMachine\TDBM\Utils\Annotation\AddInterfaceOnDao;
-use TheCodingMachine\TDBM\Utils\Annotation\AddTrait;
-use TheCodingMachine\TDBM\Utils\Annotation\AddTraitOnDao;
-use TheCodingMachine\TDBM\Utils\Annotation\AnnotationParser;
-use TheCodingMachine\TDBM\Utils\Annotation\AddInterface;
+use TheCodingMachine\TDBM\Utils\Attribute\AbstractTraitAttribute;
+use TheCodingMachine\TDBM\Utils\Attribute\AddInterfaceOnDao;
+use TheCodingMachine\TDBM\Utils\Attribute\AddTrait;
+use TheCodingMachine\TDBM\Utils\Attribute\AddTraitOnDao;
+use TheCodingMachine\TDBM\Utils\Attribute\AttributeParser;
+use TheCodingMachine\TDBM\Utils\Attribute\AddInterface;
 use Laminas\Code\Generator\AbstractMemberGenerator;
 use Laminas\Code\Generator\ClassGenerator;
 use Laminas\Code\Generator\DocBlock\Tag;
@@ -90,9 +90,9 @@ class BeanDescriptor implements BeanDescriptorInterface
      */
     private $generatedBeanNamespace;
     /**
-     * @var AnnotationParser
+     * @var AttributeParser
      */
-    private $annotationParser;
+    private $attributeParser;
     /**
      * @var string
      */
@@ -136,20 +136,20 @@ class BeanDescriptor implements BeanDescriptorInterface
 
     public function __construct(
         Table $table,
-        string $beanNamespace,
-        string $generatedBeanNamespace,
-        string $daoNamespace,
-        string $generatedDaoNamespace,
-        string $resultIteratorNamespace,
-        string $generatedResultIteratorNamespace,
-        SchemaAnalyzer $schemaAnalyzer,
-        Schema $schema,
-        TDBMSchemaAnalyzer $tdbmSchemaAnalyzer,
-        NamingStrategyInterface $namingStrategy,
-        AnnotationParser $annotationParser,
+        string                         $beanNamespace,
+        string                         $generatedBeanNamespace,
+        string                         $daoNamespace,
+        string                         $generatedDaoNamespace,
+        string                         $resultIteratorNamespace,
+        string                         $generatedResultIteratorNamespace,
+        SchemaAnalyzer                 $schemaAnalyzer,
+        Schema                         $schema,
+        TDBMSchemaAnalyzer             $tdbmSchemaAnalyzer,
+        NamingStrategyInterface        $namingStrategy,
+        AttributeParser                $attributeParser,
         CodeGeneratorListenerInterface $codeGeneratorListener,
-        ConfigurationInterface $configuration,
-        BeanRegistry $registry
+        ConfigurationInterface         $configuration,
+        BeanRegistry                   $registry
     ) {
         $this->table = $table;
         $this->beanNamespace = $beanNamespace;
@@ -162,7 +162,7 @@ class BeanDescriptor implements BeanDescriptorInterface
         $this->schema = $schema;
         $this->tdbmSchemaAnalyzer = $tdbmSchemaAnalyzer;
         $this->namingStrategy = $namingStrategy;
-        $this->annotationParser = $annotationParser;
+        $this->attributeParser = $attributeParser;
         $this->codeGeneratorListener = $codeGeneratorListener;
         $this->configuration = $configuration;
         $this->registry = $registry;
@@ -307,7 +307,7 @@ class BeanDescriptor implements BeanDescriptorInterface
                         continue 2;
                     }
                 }
-                $propertyDescriptor = new ObjectBeanPropertyDescriptor($table, $fk, $this->namingStrategy, $this->beanNamespace, $this->annotationParser, $this->registry->getBeanForTableName($fk->getForeignTableName()), $this->resultIteratorNamespace);
+                $propertyDescriptor = new ObjectBeanPropertyDescriptor($table, $fk, $this->namingStrategy, $this->beanNamespace, $this->attributeParser, $this->registry->getBeanForTableName($fk->getForeignTableName()), $this->resultIteratorNamespace);
                 // Check that this property is not an inheritance relationship
                 $parentRelationship = $this->schemaAnalyzer->getParentRelationship($table->getName());
                 if ($parentRelationship !== null && $parentRelationship->getName() === $fk->getName()) {
@@ -315,14 +315,14 @@ class BeanDescriptor implements BeanDescriptorInterface
                         $table,
                         $column,
                         $this->namingStrategy,
-                        $this->annotationParser,
+                        $this->attributeParser,
                         $propertyDescriptor
                     );
                 } else {
                     $beanPropertyDescriptors[] = $propertyDescriptor;
                 }
             } else {
-                $beanPropertyDescriptors[] = new ScalarBeanPropertyDescriptor($table, $column, $this->namingStrategy, $this->annotationParser);
+                $beanPropertyDescriptors[] = new ScalarBeanPropertyDescriptor($table, $column, $this->namingStrategy, $this->attributeParser);
             }
         }
 
@@ -378,7 +378,7 @@ class BeanDescriptor implements BeanDescriptorInterface
             }
             $constructor->setParameter($parameter);
 
-            $constructorDocBlock->setTag($property->getParamAnnotation());
+            $constructorDocBlock->setTag($property->getParamAttribute());
 
             if ($property->getTable()->getName() === $this->table->getName()) {
                 $assigns[] = $property->getConstructorAssignCode() . "\n";
@@ -415,7 +415,7 @@ class BeanDescriptor implements BeanDescriptorInterface
         $descriptors = [];
 
         foreach ($fks as $fk) {
-            $desc = new DirectForeignKeyMethodDescriptor($fk, $this->table, $this->namingStrategy, $this->annotationParser, $this->beanNamespace, $this->resultIteratorNamespace);
+            $desc = new DirectForeignKeyMethodDescriptor($fk, $this->table, $this->namingStrategy, $this->attributeParser, $this->beanNamespace, $this->resultIteratorNamespace);
             $this->checkForDuplicate($desc);
             $descriptors[] = $desc;
         }
@@ -439,13 +439,13 @@ class BeanDescriptor implements BeanDescriptorInterface
 
             if ($fks[0]->getForeignTableName() === $this->table->getName()) {
                 [$localFk, $remoteFk] = $fks;
-                $desc = new PivotTableMethodsDescriptor($table, $localFk, $remoteFk, $this->namingStrategy, $this->annotationParser, $this->beanNamespace, $this->resultIteratorNamespace);
+                $desc = new PivotTableMethodsDescriptor($table, $localFk, $remoteFk, $this->namingStrategy, $this->attributeParser, $this->beanNamespace, $this->resultIteratorNamespace);
                 $this->checkForDuplicate($desc);
                 $descs[] = $desc;
             }
             if ($fks[1]->getForeignTableName() === $this->table->getName()) {
                 [$remoteFk, $localFk] = $fks;
-                $desc = new PivotTableMethodsDescriptor($table, $localFk, $remoteFk, $this->namingStrategy, $this->annotationParser, $this->beanNamespace, $this->resultIteratorNamespace);
+                $desc = new PivotTableMethodsDescriptor($table, $localFk, $remoteFk, $this->namingStrategy, $this->attributeParser, $this->beanNamespace, $this->resultIteratorNamespace);
                 $this->checkForDuplicate($desc);
                 $descs[] = $desc;
             }
@@ -622,13 +622,13 @@ class BeanDescriptor implements BeanDescriptorInterface
 
         $class->setDocBlock(new DocBlockGenerator("The $baseClassName class maps the '$tableName' table in database."));
 
-        /** @var AddInterface[] $addInterfaceAnnotations */
-        $addInterfaceAnnotations = $this->annotationParser->getTableAnnotations($this->table)->findAnnotations(AddInterface::class);
+        /** @var AddInterface[] $addInterfaceAttributes */
+        $addInterfaceAttributes = $this->attributeParser->getTableAttributes($this->table)->findAttributes(AddInterface::class);
 
         $interfaces = [ JsonSerializable::class ];
-        foreach ($addInterfaceAnnotations as $annotation) {
+        foreach ($addInterfaceAttributes as $attribute) {
             /** @phpstan-var class-string $className */
-            $className =  $annotation->getName();
+            $className =  $attribute->getName();
             $interfaces[] = $className;
         }
 
@@ -719,20 +719,20 @@ class BeanDescriptor implements BeanDescriptorInterface
         return $file;
     }
 
-    private function registerTraits(ClassGenerator $class, string $annotationClass): void
+    private function registerTraits(ClassGenerator $class, string $attributeClass): void
     {
-        /** @var AbstractTraitAnnotation[] $addTraitAnnotations */
-        $addTraitAnnotations = $this->annotationParser->getTableAnnotations($this->table)->findAnnotations($annotationClass);
+        /** @var AbstractTraitAttribute[] $addTraitAttributes */
+        $addTraitAttributes = $this->attributeParser->getTableAttributes($this->table)->findAttributes($attributeClass);
 
-        foreach ($addTraitAnnotations as $annotation) {
-            $class->addTrait($annotation->getName());
+        foreach ($addTraitAttributes as $attribute) {
+            $class->addTrait($attribute->getName());
         }
 
-        foreach ($addTraitAnnotations as $annotation) {
-            foreach ($annotation->getInsteadOf() as $method => $replacedTrait) {
+        foreach ($addTraitAttributes as $attribute) {
+            foreach ($attribute->getInsteadOf() as $method => $replacedTrait) {
                 $class->addTraitOverride($method, $replacedTrait);
             }
-            foreach ($annotation->getAs() as $method => $replacedMethod) {
+            foreach ($attribute->getAs() as $method => $replacedMethod) {
                 $class->addTraitAlias($method, $replacedMethod);
             }
         }
@@ -755,7 +755,7 @@ class BeanDescriptor implements BeanDescriptorInterface
 
         $primaryKeyColumns = TDBMDaoGenerator::getPrimaryKeyColumnsOrFail($this->table);
 
-        [$defaultSort, $defaultSortDirection] = $this->getDefaultSortColumnFromAnnotation($this->table);
+        [$defaultSort, $defaultSortDirection] = $this->getDefaultSortColumnFromAttribute($this->table);
 
         $className = $this->namingStrategy->getDaoClassName($tableName);
         $baseClassName = $this->namingStrategy->getBaseDaoClassName($tableName);
@@ -791,13 +791,13 @@ class BeanDescriptor implements BeanDescriptorInterface
 
         $class->setDocBlock(new DocBlockGenerator("The $baseClassName class will maintain the persistence of $beanClassWithoutNameSpace class into the $tableName table."));
 
-        /** @var AddInterfaceOnDao[] $addInterfaceOnDaoAnnotations */
-        $addInterfaceOnDaoAnnotations = $this->annotationParser->getTableAnnotations($this->table)->findAnnotations(AddInterfaceOnDao::class);
+        /** @var AddInterfaceOnDao[] $addInterfaceOnDaoAttributes */
+        $addInterfaceOnDaoAttributes = $this->attributeParser->getTableAttributes($this->table)->findAttributes(AddInterfaceOnDao::class);
 
         $interfaces = [];
-        foreach ($addInterfaceOnDaoAnnotations as $annotation) {
+        foreach ($addInterfaceOnDaoAttributes as $attribute) {
             /** @phpstan-var class-string $className */
-            $className =  $annotation->getName();
+            $className =  $attribute->getName();
             $interfaces[] = $className;
         }
 
@@ -1206,13 +1206,13 @@ class BeanDescriptor implements BeanDescriptorInterface
     }
 
     /**
-     * Tries to find a @defaultSort annotation in one of the columns.
+     * Tries to find a @defaultSort attribute in one of the columns.
      *
      * @param Table $table
      *
      * @return mixed[] First item: column name, Second item: column order (asc/desc)
      */
-    private function getDefaultSortColumnFromAnnotation(Table $table): array
+    private function getDefaultSortColumnFromAttribute(Table $table): array
     {
         $defaultSort = null;
         $defaultSortDirection = null;
@@ -1299,10 +1299,10 @@ class BeanDescriptor implements BeanDescriptorInterface
             $fk = $this->isPartOfForeignKey($this->table, $this->table->getColumn($column));
             if ($fk !== null) {
                 if (!isset($elements[$fk->getName()])) {
-                    $elements[$fk->getName()] = new ObjectBeanPropertyDescriptor($this->table, $fk, $this->namingStrategy, $this->beanNamespace, $this->annotationParser, $this->registry->getBeanForTableName($fk->getForeignTableName()), $this->resultIteratorNamespace);
+                    $elements[$fk->getName()] = new ObjectBeanPropertyDescriptor($this->table, $fk, $this->namingStrategy, $this->beanNamespace, $this->attributeParser, $this->registry->getBeanForTableName($fk->getForeignTableName()), $this->resultIteratorNamespace);
                 }
             } else {
-                $elements[] = new ScalarBeanPropertyDescriptor($this->table, $this->table->getColumn($column), $this->namingStrategy, $this->annotationParser);
+                $elements[] = new ScalarBeanPropertyDescriptor($this->table, $this->table->getColumn($column), $this->namingStrategy, $this->attributeParser);
             }
         }
         $elements = array_values($elements);
@@ -1335,7 +1335,7 @@ class BeanDescriptor implements BeanDescriptorInterface
         $commentArguments = [];
         $first = true;
         foreach ($elements as $element) {
-            $params[] = $element->getParamAnnotation();
+            $params[] = $element->getParamAttribute();
             if ($element instanceof ScalarBeanPropertyDescriptor) {
                 $typeName = $element->getDatabaseType()->getName();
                 if ($typeName === Types::DATETIME_IMMUTABLE) {
@@ -1354,7 +1354,7 @@ class BeanDescriptor implements BeanDescriptorInterface
                 $foreignTable = $this->schema->getTable($foreignKey->getForeignTableName());
                 foreach ($columns as $localColumn => $foreignColumn) {
                     // TODO: a foreign key could point to another foreign key. In this case, there is no getter for the pointed column. We don't support this case.
-                    $targetedElement = new ScalarBeanPropertyDescriptor($foreignTable, $foreignTable->getColumn($foreignColumn), $this->namingStrategy, $this->annotationParser);
+                    $targetedElement = new ScalarBeanPropertyDescriptor($foreignTable, $foreignTable->getColumn($foreignColumn), $this->namingStrategy, $this->attributeParser);
                     if ($first || ($element->isCompulsory() && $index->isUnique())) {
                         // First parameter for index is not nullable
                         $filterArrayCode .= '    ' . var_export($localColumn, true) . ' => ' . $element->getSafeVariableName() . '->' . $targetedElement->getGetterName() . "(),\n";

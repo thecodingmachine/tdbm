@@ -8,8 +8,7 @@ use Doctrine\DBAL\Schema\Table;
 use Doctrine\DBAL\Schema\ForeignKeyConstraint;
 use TheCodingMachine\TDBM\Schema\ForeignKey;
 use TheCodingMachine\TDBM\TDBMException;
-use TheCodingMachine\TDBM\Utils\Annotation\AnnotationParser;
-use TheCodingMachine\TDBM\Utils\Annotation;
+use TheCodingMachine\TDBM\Utils\Attribute\AttributeParser;
 use Laminas\Code\Generator\AbstractMemberGenerator;
 use Laminas\Code\Generator\DocBlockGenerator;
 use Laminas\Code\Generator\MethodGenerator;
@@ -45,7 +44,7 @@ class ObjectBeanPropertyDescriptor extends AbstractBeanPropertyDescriptor
      * @param ForeignKeyConstraint $foreignKey
      * @param NamingStrategyInterface $namingStrategy
      * @param string $beanNamespace
-     * @param AnnotationParser $annotationParser
+     * @param AttributeParser $attributeParser
      * @param BeanDescriptor $foreignBeanDescriptor The BeanDescriptor of FK foreign table
      */
     public function __construct(
@@ -53,14 +52,14 @@ class ObjectBeanPropertyDescriptor extends AbstractBeanPropertyDescriptor
         ForeignKeyConstraint $foreignKey,
         NamingStrategyInterface $namingStrategy,
         string $beanNamespace,
-        AnnotationParser $annotationParser,
+        AttributeParser $attributeParser,
         BeanDescriptor $foreignBeanDescriptor,
         string $resultIteratorNamespace
     ) {
         parent::__construct($table, $namingStrategy);
         $this->foreignKey = $foreignKey;
         $this->beanNamespace = $beanNamespace;
-        $this->annotationParser = $annotationParser;
+        $this->attributeParser = $attributeParser;
         $this->table = $table;
         $this->namingStrategy = $namingStrategy;
         $this->foreignBeanDescriptor = $foreignBeanDescriptor;
@@ -220,7 +219,7 @@ class ObjectBeanPropertyDescriptor extends AbstractBeanPropertyDescriptor
      */
     public function getJsonSerializeCode(): string
     {
-        if ($this->findAnnotation(Annotation\JsonIgnore::class)) {
+        if ($this->findAttribute(Attribute\JsonIgnore::class)) {
             return '';
         }
 
@@ -228,27 +227,27 @@ class ObjectBeanPropertyDescriptor extends AbstractBeanPropertyDescriptor
             return '';
         }
 
-        if ($this->findAnnotation(Annotation\JsonCollection::class)) {
-            if ($this->findAnnotation(Annotation\JsonInclude::class)
-                || $this->findAnnotation(Annotation\JsonRecursive::class)) {
+        if ($this->findAttribute(Attribute\JsonCollection::class)) {
+            if ($this->findAttribute(Attribute\JsonInclude::class)
+                || $this->findAttribute(Attribute\JsonRecursive::class)) {
                 return '';
             }
             $isIncluded = false;
             $format = 'jsonSerialize(true)';
         } else {
-            $isIncluded = $this->findAnnotation(Annotation\JsonInclude::class) !== null;
-            /** @var Annotation\JsonFormat|null $jsonFormat */
-            $jsonFormat = $this->findAnnotation(Annotation\JsonFormat::class);
+            $isIncluded = $this->findAttribute(Attribute\JsonInclude::class) !== null;
+            /** @var Attribute\JsonFormat|null $jsonFormat */
+            $jsonFormat = $this->findAttribute(Attribute\JsonFormat::class);
             if ($jsonFormat !== null) {
                 $method = $jsonFormat->method ?? 'get' . ucfirst($jsonFormat->property);
                 $format = "$method()";
             } else {
-                $stopRecursion = $this->findAnnotation(Annotation\JsonRecursive::class) ? '' : 'true';
+                $stopRecursion = $this->findAttribute(Attribute\JsonRecursive::class) ? '' : 'true';
                 $format = "jsonSerialize($stopRecursion)";
             }
         }
-        /** @var Annotation\JsonKey|null $jsonKey */
-        $jsonKey = $this->findAnnotation(Annotation\JsonKey::class);
+        /** @var Attribute\JsonKey|null $jsonKey */
+        $jsonKey = $this->findAttribute(Attribute\JsonKey::class);
         $index = $jsonKey ? $jsonKey->key : $this->namingStrategy->getJsonProperty($this);
         $getter = $this->getGetterName();
         if (!$this->isCompulsory()) {
@@ -336,29 +335,29 @@ class ObjectBeanPropertyDescriptor extends AbstractBeanPropertyDescriptor
 
     private function isGetterProtected(): bool
     {
-        return $this->findAnnotation(Annotation\ProtectedGetter::class) !== null;
+        return $this->findAttribute(Attribute\ProtectedGetter::class) !== null;
     }
 
     private function isSetterProtected(): bool
     {
-        return $this->findAnnotation(Annotation\ProtectedSetter::class) !== null;
+        return $this->findAttribute(Attribute\ProtectedSetter::class) !== null;
     }
 
     public function isReadOnly(): bool
     {
-        return $this->findAnnotation(Annotation\ReadOnlyColumn::class) !== null;
+        return $this->findAttribute(Attribute\ReadOnlyColumn::class) !== null;
     }
 
     /**
      * @param string $type
      * @return null|object
      */
-    private function findAnnotation(string $type)
+    private function findAttribute(string $type)
     {
-        foreach ($this->getAnnotations() as $annotations) {
-            $annotation = $annotations->findAnnotation($type);
-            if ($annotation !== null) {
-                return $annotation;
+        foreach ($this->getAttributes() as $attributes) {
+            $attribute = $attributes->findAttribute($type);
+            if ($attribute !== null) {
+                return $attribute;
             }
         }
         return null;

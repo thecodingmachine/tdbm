@@ -10,9 +10,9 @@ use Doctrine\DBAL\Schema\Table;
 use Doctrine\DBAL\Types\Type;
 use Doctrine\DBAL\Types\Types;
 use TheCodingMachine\TDBM\TDBMException;
-use TheCodingMachine\TDBM\Utils\Annotation\AnnotationParser;
-use TheCodingMachine\TDBM\Utils\Annotation\Annotations;
-use TheCodingMachine\TDBM\Utils\Annotation;
+use TheCodingMachine\TDBM\Utils\Attribute\AttributeParser;
+use TheCodingMachine\TDBM\Utils\Attribute\Attributes;
+use TheCodingMachine\TDBM\Utils\Attribute;
 use Laminas\Code\Generator\AbstractMemberGenerator;
 use Laminas\Code\Generator\DocBlock\Tag\ParamTag;
 use Laminas\Code\Generator\DocBlock\Tag\ReturnTag;
@@ -31,14 +31,14 @@ class ScalarBeanPropertyDescriptor extends AbstractBeanPropertyDescriptor
     private $column;
 
     /**
-     * @var Annotations
+     * @var Attributes
      */
-    private $annotations;
+    private $attributes;
 
     /**
-     * @var AnnotationParser
+     * @var AttributeParser
      */
-    private $annotationParser;
+    private $attributeParser;
 
     /**
      * ScalarBeanPropertyDescriptor constructor.
@@ -46,12 +46,12 @@ class ScalarBeanPropertyDescriptor extends AbstractBeanPropertyDescriptor
      * @param Column $column
      * @param NamingStrategyInterface $namingStrategy
      */
-    public function __construct(Table $table, Column $column, NamingStrategyInterface $namingStrategy, AnnotationParser $annotationParser)
+    public function __construct(Table $table, Column $column, NamingStrategyInterface $namingStrategy, AttributeParser $attributeParser)
     {
         parent::__construct($table, $namingStrategy);
         $this->table = $table;
         $this->column = $column;
-        $this->annotationParser = $annotationParser;
+        $this->attributeParser = $attributeParser;
     }
 
     /**
@@ -92,50 +92,50 @@ class ScalarBeanPropertyDescriptor extends AbstractBeanPropertyDescriptor
      */
     public function isCompulsory(): bool
     {
-        return $this->column->getNotnull() && !$this->isAutoincrement() && $this->column->getDefault() === null && !$this->hasUuidAnnotation();
+        return $this->column->getNotnull() && !$this->isAutoincrement() && $this->column->getDefault() === null && !$this->hasUuidAttribute();
     }
 
     private function isAutoincrement(): bool
     {
-        return $this->column->getAutoincrement() || $this->getAutoincrementAnnotation() !== null;
+        return $this->column->getAutoincrement() || $this->getAutoincrementAttribute() !== null;
     }
 
-    private function hasUuidAnnotation(): bool
+    private function hasUuidAttribute(): bool
     {
-        return $this->getUuidAnnotation() !== null;
+        return $this->getUuidAttribute() !== null;
     }
 
-    private function getUuidAnnotation(): ?Annotation\UUID
+    private function getUuidAttribute(): ?Attribute\UUID
     {
-        /** @var Annotation\UUID|null $annotation */
-        $annotation = $this->getAnnotations()->findAnnotation(Annotation\UUID::class);
-        return $annotation;
+        /** @var Attribute\UUID|null $attribute */
+        $attribute = $this->getAttributes()->findAttribute(Attribute\UUID::class);
+        return $attribute;
     }
 
-    private function getAutoincrementAnnotation(): ?Annotation\Autoincrement
+    private function getAutoincrementAttribute(): ?Attribute\Autoincrement
     {
-        /** @var Annotation\Autoincrement|null $annotation */
-        $annotation = $this->getAnnotations()->findAnnotation(Annotation\Autoincrement::class);
-        return $annotation;
+        /** @var Attribute\Autoincrement|null $attribute */
+        $attribute = $this->getAttributes()->findAttribute(Attribute\Autoincrement::class);
+        return $attribute;
     }
 
-    private function getAnnotations(): Annotations
+    private function getAttributes(): Attributes
     {
-        if ($this->annotations === null) {
-            $this->annotations = $this->annotationParser->getColumnAnnotations($this->column, $this->table);
+        if ($this->attributes === null) {
+            $this->attributes = $this->attributeParser->getColumnAttributes($this->column, $this->table);
         }
-        return $this->annotations;
+        return $this->attributes;
     }
 
     /**
-     * Returns true if the property has a default value (or if the @UUID annotation is set for the column)
+     * Returns true if the property has a default value (or if the @UUID attribute is set for the column)
      *
      * @return bool
      */
     public function hasDefault(): bool
     {
         // MariaDB 10.3 issue: it returns "NULL" (the string) instead of *null*
-        return ($this->column->getDefault() !== null && $this->column->getDefault() !== 'NULL') || $this->hasUuidAnnotation();
+        return ($this->column->getDefault() !== null && $this->column->getDefault() !== 'NULL') || $this->hasUuidAttribute();
     }
 
     /**
@@ -147,9 +147,9 @@ class ScalarBeanPropertyDescriptor extends AbstractBeanPropertyDescriptor
     {
         $str = '$this->%s(%s);';
 
-        $uuidAnnotation = $this->getUuidAnnotation();
-        if ($uuidAnnotation !== null) {
-            $defaultCode = $this->getUuidCode($uuidAnnotation);
+        $uuidAttribute = $this->getUuidAttribute();
+        if ($uuidAttribute !== null) {
+            $defaultCode = $this->getUuidCode($uuidAttribute);
         } else {
             $default = $this->column->getDefault();
             $type = $this->column->getType();
@@ -178,9 +178,9 @@ class ScalarBeanPropertyDescriptor extends AbstractBeanPropertyDescriptor
         return sprintf($str, $this->getSetterName(), $defaultCode);
     }
 
-    private function getUuidCode(Annotation\UUID $uuidAnnotation): string
+    private function getUuidCode(Attribute\UUID $uuidAttribute): string
     {
-        $comment = $uuidAnnotation->value;
+        $comment = $uuidAttribute->value;
         switch ($comment) {
             case '':
             case 'v1':
@@ -188,7 +188,7 @@ class ScalarBeanPropertyDescriptor extends AbstractBeanPropertyDescriptor
             case 'v4':
                 return 'Uuid::uuid4()->toString()';
             default:
-                throw new TDBMException('@UUID annotation accepts either "v1" or "v4" parameter. Unexpected parameter: ' . $comment);
+                throw new TDBMException('@UUID attribute accepts either "v1" or "v4" parameter. Unexpected parameter: ' . $comment);
         }
     }
 
@@ -298,7 +298,7 @@ $this->set(%s, $%s, %s);',
      */
     public function getJsonSerializeCode(): string
     {
-        if ($this->findAnnotation(Annotation\JsonIgnore::class)) {
+        if ($this->findAttribute(Attribute\JsonIgnore::class)) {
             return '';
         }
 
@@ -311,14 +311,14 @@ $this->set(%s, $%s, %s);',
             return '';
         }
 
-        /** @var Annotation\JsonKey|null $jsonKey */
-        $jsonKey = $this->findAnnotation(Annotation\JsonKey::class);
+        /** @var Attribute\JsonKey|null $jsonKey */
+        $jsonKey = $this->findAttribute(Attribute\JsonKey::class);
         $index = $jsonKey ? $jsonKey->key : $this->namingStrategy->getJsonProperty($this);
         $getter = $this->getGetterName();
         switch ($this->getPhpType()) {
             case '\\DateTimeImmutable':
-                /** @var Annotation\JsonFormat|null $jsonFormat */
-                $jsonFormat = $this->findAnnotation(Annotation\JsonFormat::class);
+                /** @var Attribute\JsonFormat|null $jsonFormat */
+                $jsonFormat = $this->findAttribute(Attribute\JsonFormat::class);
                 $format = $jsonFormat ? $jsonFormat->datetime : 'c';
                 if ($this->column->getNotnull()) {
                     return "\$array['$index'] = \$this->$getter()->format('$format');";
@@ -328,8 +328,8 @@ $this->set(%s, $%s, %s);',
                 // no break
             case 'int':
             case 'float':
-                /** @var Annotation\JsonFormat|null $jsonFormat */
-                $jsonFormat = $this->findAnnotation(Annotation\JsonFormat::class);
+                /** @var Attribute\JsonFormat|null $jsonFormat */
+                $jsonFormat = $this->findAttribute(Attribute\JsonFormat::class);
                 if ($jsonFormat) {
                     $args = [$jsonFormat->decimals, $jsonFormat->point, $jsonFormat->separator];
                     for ($i = 2; $i >= 0; --$i) {
@@ -370,9 +370,9 @@ $this->set(%s, $%s, %s);',
      */
     public function getCloneRule(): ?string
     {
-        $uuidAnnotation = $this->getUuidAnnotation();
-        if ($uuidAnnotation !== null && $this->isPrimaryKey()) {
-            return sprintf("\$this->%s(%s);\n", $this->getSetterName(), $this->getUuidCode($uuidAnnotation));
+        $uuidAttribute = $this->getUuidAttribute();
+        if ($uuidAttribute !== null && $this->isPrimaryKey()) {
+            return sprintf("\$this->%s(%s);\n", $this->getSetterName(), $this->getUuidCode($uuidAttribute));
         }
         return null;
     }
@@ -411,21 +411,21 @@ $this->set(%s, $%s, %s);',
 
     private function isGetterProtected(): bool
     {
-        return $this->findAnnotation(Annotation\ProtectedGetter::class) !== null;
+        return $this->findAttribute(Attribute\ProtectedGetter::class) !== null;
     }
 
     private function isSetterProtected(): bool
     {
-        return $this->findAnnotation(Annotation\ProtectedSetter::class) !== null;
+        return $this->findAttribute(Attribute\ProtectedSetter::class) !== null;
     }
 
     public function isReadOnly(): bool
     {
-        return $this->findAnnotation(Annotation\ReadOnlyColumn::class) !== null;
+        return $this->findAttribute(Attribute\ReadOnlyColumn::class) !== null;
     }
 
-    private function findAnnotation(string $type): ?object
+    private function findAttribute(string $type): ?object
     {
-        return $this->getAnnotations()->findAnnotation($type);
+        return $this->getAttributes()->findAttribute($type);
     }
 }

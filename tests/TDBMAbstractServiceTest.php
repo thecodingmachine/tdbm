@@ -37,7 +37,7 @@ use TheCodingMachine\TDBM\Fixtures\Interfaces\TestUserInterface;
 use TheCodingMachine\TDBM\Fixtures\Traits\TestOtherUserTrait;
 use TheCodingMachine\TDBM\Fixtures\Traits\TestUserDaoTrait;
 use TheCodingMachine\TDBM\Fixtures\Traits\TestUserTrait;
-use TheCodingMachine\TDBM\Utils\Annotation\AnnotationParser;
+use TheCodingMachine\TDBM\Utils\Attribute\AttributeParser;
 use TheCodingMachine\TDBM\Utils\DefaultNamingStrategy;
 use TheCodingMachine\TDBM\Utils\PathFinder\PathFinder;
 
@@ -150,7 +150,7 @@ abstract class TDBMAbstractServiceTest extends TestCase
 
     protected function getNamingStrategy()
     {
-        $strategy = new DefaultNamingStrategy(AnnotationParser::buildWithDefaultAnnotations([]), self::getConnection()->createSchemaManager());
+        $strategy = new DefaultNamingStrategy(AttributeParser::buildWithDefaultAttributes([]), self::getConnection()->createSchemaManager());
         $strategy->setBeanPrefix('');
         $strategy->setBeanSuffix('Bean');
         $strategy->setBaseBeanPrefix('');

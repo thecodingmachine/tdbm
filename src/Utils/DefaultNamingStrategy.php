@@ -10,8 +10,8 @@ use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Inflector\Inflector;
 use Doctrine\Inflector\InflectorFactory;
 use TheCodingMachine\TDBM\TDBMException;
-use TheCodingMachine\TDBM\Utils\Annotation\AnnotationParser;
-use TheCodingMachine\TDBM\Utils\Annotation\Bean;
+use TheCodingMachine\TDBM\Utils\Attribute\AttributeParser;
+use TheCodingMachine\TDBM\Utils\Attribute\Bean;
 
 class DefaultNamingStrategy extends AbstractNamingStrategy
 {
@@ -41,8 +41,8 @@ class DefaultNamingStrategy extends AbstractNamingStrategy
     private $baseResultIteratorSuffix = 'ResultIterator';
     /** @var array<string,string> */
     private $exceptions = [];
-    /** @var AnnotationParser */
-    private $annotationParser;
+    /** @var AttributeParser */
+    private $attributeParser;
     /** @var AbstractSchemaManager */
     private $schemaManager;
     /** @var Schema */
@@ -50,9 +50,9 @@ class DefaultNamingStrategy extends AbstractNamingStrategy
     /** @var Inflector */
     private $inflector;
 
-    public function __construct(AnnotationParser $annotationParser, AbstractSchemaManager $schemaManager)
+    public function __construct(AttributeParser $attributeParser, AbstractSchemaManager $schemaManager)
     {
-        $this->annotationParser = $annotationParser;
+        $this->attributeParser = $attributeParser;
         $this->schemaManager = $schemaManager;
         $this->inflector = InflectorFactory::create()->build();
     }
@@ -206,11 +206,11 @@ class DefaultNamingStrategy extends AbstractNamingStrategy
 
     private function tableNameToSingularCamelCase(string $tableName): string
     {
-        // Now, let's check if we have a @Bean annotation on it.
-        /** @var Bean|null $beanAnnotation */
-        $beanAnnotation = $this->annotationParser->getTableAnnotations($this->getSchema()->getTable($tableName))->findAnnotation(Bean::class);
-        if ($beanAnnotation !== null) {
-            return $beanAnnotation->name;
+        // Now, let's check if we have a @Bean attribute on it.
+        /** @var Bean|null $beanAttribute */
+        $beanAttribute = $this->attributeParser->getTableAttributes($this->getSchema()->getTable($tableName))->findAttribute(Bean::class);
+        if ($beanAttribute !== null) {
+            return $beanAttribute->name;
         }
 
         return $this->toSingularCamelCase($tableName);
